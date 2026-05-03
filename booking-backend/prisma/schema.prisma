@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model chinhanh {
+  id              Int                  @id @default(autoincrement())
+  ten_chi_nhanh   String?              @db.VarChar(255)
+  dia_chi         String?              @db.Text
+  sdt             String?              @db.VarChar(20)
+  lat             Decimal?             @db.Decimal(10, 8)
+  lng             Decimal?             @db.Decimal(11, 8)
+  trang_thai      chinhanh_trang_thai? @default(ACTIVE)
+  chinhanh_dichvu chinhanh_dichvu[]
+  lich_hen        lich_hen[]
+  nhanvien        nhanvien[]
+}
+
+model chinhanh_dichvu {
+  chi_nhanh_id Int
+  dich_vu_id   Int
+  chinhanh     chinhanh @relation(fields: [chi_nhanh_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "chinhanh_dichvu_ibfk_1")
+  dichvu       dichvu   @relation(fields: [dich_vu_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "chinhanh_dichvu_ibfk_2")
+
+  @@id([chi_nhanh_id, dich_vu_id])
+  @@index([dich_vu_id], map: "dich_vu_id")
+}
+
+model danhgia {
+  id            Int        @id @default(autoincrement())
+  lich_hen_id   Int?       @unique(map: "lich_hen_id")
+  khach_hang_id Int?
+  so_sao        Int?
+  noi_dung      String?    @db.Text
+  created_at    DateTime?  @default(now()) @db.DateTime(0)
+  hinh_anh      String?    @db.Text
+  lich_hen      lich_hen?  @relation(fields: [lich_hen_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "danhgia_ibfk_1")
+  khachhang     khachhang? @relation(fields: [khach_hang_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "danhgia_ibfk_2")
+
+  @@index([khach_hang_id], map: "khach_hang_id")
+}
+
+model danhmuc {
+  id           Int                 @id @default(autoincrement())
+  ten_danh_muc String?             @db.VarChar(255)
+  trang_thai   danhmuc_trang_thai? @default(ACTIVE)
+  dichvu       dichvu[]
+}
+
+model dichvu {
+  id              Int                @id @default(autoincrement())
+  danh_muc_id     Int?
+  ten_dich_vu     String?            @db.VarChar(255)
+  gia             Int?
+  thoi_gian       Int?
+  mo_ta           String?            @db.Text
+  hinh_anh        String?            @db.VarChar(255)
+  trang_thai      dichvu_trang_thai? @default(ACTIVE)
+  chinhanh_dichvu chinhanh_dichvu[]
+  danhmuc         danhmuc?           @relation(fields: [danh_muc_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "dichvu_ibfk_1")
+  lich_hen        lich_hen[]
+  nhanvien_dichvu nhanvien_dichvu[]
+  voucher_dichvu  voucher_dichvu[]
+
+  @@index([danh_muc_id], map: "danh_muc_id")
+}
+
+model diem_thuong_log {
+  id            Int                   @id @default(autoincrement())
+  khach_hang_id Int?
+  hoa_don_id    Int?
+  loai          diem_thuong_log_loai?
+  so_diem       Int?
+  mo_ta         String?               @db.VarChar(255)
+  created_at    DateTime?             @default(now()) @db.DateTime(0)
+  khachhang     khachhang?            @relation(fields: [khach_hang_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "diem_thuong_log_ibfk_1")
+  hoadon        hoadon?               @relation(fields: [hoa_don_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "diem_thuong_log_ibfk_2")
+
+  @@index([hoa_don_id], map: "hoa_don_id")
+  @@index([khach_hang_id], map: "khach_hang_id")
+}
+
+model hoadon {
+  id                Int               @id @default(autoincrement())
+  lich_hen_id       Int?              @unique(map: "lich_hen_id")
+  voucher_id        Int?
+  tong_tien         Int?
+  giam_gia          Int?              @default(0)
+  diem_su_dung      Int?              @default(0)
+  tien_giam_tu_diem Int?              @default(0)
+  thanh_tien        Int?
+  created_at        DateTime?         @default(now()) @db.DateTime(0)
+  trang_thai        String?           @default("PENDING") @db.VarChar(20)
+  diem_thuong_log   diem_thuong_log[]
+  lich_hen          lich_hen?         @relation(fields: [lich_hen_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "hoadon_ibfk_1")
+  voucher           voucher?          @relation(fields: [voucher_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "hoadon_ibfk_2")
+  thanhtoan         thanhtoan?
+
+  @@index([voucher_id], map: "voucher_id")
+}
+
+model khachhang {
+  id                Int                  @id @default(autoincrement())
+  account_id        Int?                 @unique(map: "account_id")
+  ho_ten            String?              @db.VarChar(255)
+  sdt               String?              @db.VarChar(20)
+  gioi_tinh         khachhang_gioi_tinh?
+  ngay_sinh         DateTime?            @db.Date
+  diem_thuong       Int?                 @default(0)
+  created_at        DateTime?            @default(now()) @db.DateTime(0)
+  danhgia           danhgia[]
+  diem_thuong_log   diem_thuong_log[]
+  taikhoan          taikhoan?            @relation(fields: [account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "khachhang_ibfk_1")
+  lich_hen          lich_hen[]
+  voucher_khachhang voucher_khachhang[]
+}
+
+model lich_hen {
+  id            Int                  @id @default(autoincrement())
+  ma_lich_hen   String?              @unique(map: "ma_lich_hen") @db.VarChar(50)
+  khach_hang_id Int?
+  chi_nhanh_id  Int?
+  dich_vu_id    Int?
+  nhan_vien_id  Int?
+  ngay          DateTime?            @db.DateTime(0)
+  trang_thai    lich_hen_trang_thai? @default(PENDING)
+  ghi_chu       String?              @db.Text
+  created_at    DateTime?            @default(now()) @db.DateTime(0)
+  gio_bat_dau   String?              @db.VarChar(10)
+  gio_ket_thuc  String?              @db.VarChar(10)
+  group_id      String?              @db.VarChar(50)
+  danhgia       danhgia?
+  hoadon        hoadon?
+  khachhang     khachhang?           @relation(fields: [khach_hang_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "lich_hen_ibfk_1")
+  chinhanh      chinhanh?            @relation(fields: [chi_nhanh_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "lich_hen_ibfk_2")
+  dichvu        dichvu?              @relation(fields: [dich_vu_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "lich_hen_ibfk_3")
+  nhanvien      nhanvien?            @relation(fields: [nhan_vien_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "lich_hen_ibfk_4")
+
+  @@index([chi_nhanh_id], map: "chi_nhanh_id")
+  @@index([dich_vu_id], map: "dich_vu_id")
+  @@index([khach_hang_id], map: "khach_hang_id")
+  @@index([nhan_vien_id], map: "nhan_vien_id")
+  @@index([group_id], map: "idx_group_id")
+}
+
+model nhanvien {
+  id              Int                  @id @default(autoincrement())
+  account_id      Int?                 @unique(map: "account_id")
+  chi_nhanh_id    Int?
+  ho_ten          String?              @db.VarChar(255)
+  sdt             String?              @db.VarChar(20)
+  chuc_vu         String?              @db.VarChar(100)
+  mo_ta           String?              @db.Text
+  trang_thai      nhanvien_trang_thai? @default(ACTIVE)
+  created_at      DateTime?            @default(now()) @db.DateTime(0)
+  diem_thuong     Int?                 @default(0)
+  lich_hen        lich_hen[]
+  taikhoan        taikhoan?            @relation(fields: [account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nhanvien_ibfk_1")
+  chinhanh        chinhanh?            @relation(fields: [chi_nhanh_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nhanvien_ibfk_2")
+  nhanvien_dichvu nhanvien_dichvu[]
+
+  @@index([chi_nhanh_id], map: "chi_nhanh_id")
+}
+
+model nhanvien_dichvu {
+  nhan_vien_id Int
+  dich_vu_id   Int
+  nhanvien     nhanvien @relation(fields: [nhan_vien_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nhanvien_dichvu_ibfk_1")
+  dichvu       dichvu   @relation(fields: [dich_vu_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nhanvien_dichvu_ibfk_2")
+
+  @@id([nhan_vien_id, dich_vu_id])
+  @@index([dich_vu_id], map: "dich_vu_id")
+}
+
+model taikhoan {
+  id            Int              @id @default(autoincrement())
+  email         String           @unique(map: "email") @db.VarChar(255)
+  password_hash String           @db.VarChar(255)
+  role_id       Int
+  status        taikhoan_status? @default(ACTIVE)
+  last_login    DateTime?        @db.DateTime(0)
+  created_at    DateTime?        @default(now()) @db.DateTime(0)
+  updated_at    DateTime?        @default(now()) @db.DateTime(0)
+  provider      String?          @default("LOCAL") @db.VarChar(20)
+  provider_id   String?          @db.VarChar(255)
+  avatar_url    String?          @db.Text
+  khachhang     khachhang?
+  nhanvien      nhanvien?
+  vaitro        vaitro           @relation(fields: [role_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "taikhoan_ibfk_1")
+
+  @@index([role_id], map: "role_id")
+}
+
+model thanhtoan {
+  id               Int                    @id @default(autoincrement())
+  hoa_don_id       Int?                   @unique(map: "hoa_don_id")
+  so_tien          Int?
+  phuong_thuc      thanhtoan_phuong_thuc?
+  trang_thai       thanhtoan_trang_thai?
+  paid_at          DateTime?              @db.DateTime(0)
+  momo_order_id    String?                @db.VarChar(100)
+  momo_trans_id    String?                @db.VarChar(100)
+  momo_result_code String?                @db.VarChar(10)
+  hoadon           hoadon?                @relation(fields: [hoa_don_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "thanhtoan_ibfk_1")
+}
+
+model vaitro {
+  id        Int        @id @default(autoincrement())
+  role_name String     @unique(map: "role_name") @db.VarChar(50)
+  taikhoan  taikhoan[]
+}
+
+model voucher {
+  id                 Int                 @id @default(autoincrement())
+  ma_voucher         String              @unique(map: "ma_voucher") @db.VarChar(50)
+  ten_voucher        String?             @db.VarChar(255)
+  loai_giam          voucher_loai_giam?
+  gia_tri            Int?
+  giam_toi_da        Int?
+  don_hang_toi_thieu Int?                @default(0)
+  so_luong           Int?                @default(0)
+  da_su_dung         Int?                @default(0)
+  ngay_bat_dau       DateTime?           @db.DateTime(0)
+  ngay_ket_thuc      DateTime?           @db.DateTime(0)
+  trang_thai         voucher_trang_thai? @default(ACTIVE)
+  created_at         DateTime?           @default(now()) @db.DateTime(0)
+  hoadon             hoadon[]
+  voucher_dichvu     voucher_dichvu[]
+  voucher_khachhang  voucher_khachhang[]
+}
+
+model voucher_dichvu {
+  voucher_id Int
+  dich_vu_id Int
+  voucher    voucher @relation(fields: [voucher_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "voucher_dichvu_ibfk_1")
+  dichvu     dichvu  @relation(fields: [dich_vu_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "voucher_dichvu_ibfk_2")
+
+  @@id([voucher_id, dich_vu_id])
+  @@index([dich_vu_id], map: "dich_vu_id")
+}
+
+model voucher_khachhang {
+  voucher_id    Int
+  khach_hang_id Int
+  da_su_dung    Boolean?  @default(false)
+  used_at       DateTime? @db.DateTime(0)
+  voucher       voucher   @relation(fields: [voucher_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "voucher_khachhang_ibfk_1")
+  khachhang     khachhang @relation(fields: [khach_hang_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "voucher_khachhang_ibfk_2")
+
+  @@id([voucher_id, khach_hang_id])
+  @@index([khach_hang_id], map: "khach_hang_id")
+}
+
+enum danhmuc_trang_thai {
+  ACTIVE
+  INACTIVE
+}
+
+enum diem_thuong_log_loai {
+  CONG
+  TRU
+}
+
+enum thanhtoan_phuong_thuc {
+  CASH
+  MOMO
+  VNPAY
+  BANK
+}
+
+enum voucher_loai_giam {
+  PERCENT
+  FIXED
+}
+
+enum khachhang_gioi_tinh {
+  NAM
+  NU
+  KHAC
+}
+
+enum taikhoan_status {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum chinhanh_trang_thai {
+  ACTIVE
+  INACTIVE
+}
+
+enum dichvu_trang_thai {
+  ACTIVE
+  INACTIVE
+}
+
+enum nhanvien_trang_thai {
+  ACTIVE
+  INACTIVE
+}
+
+enum voucher_trang_thai {
+  ACTIVE
+  INACTIVE
+}
+
+enum lich_hen_trang_thai {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum thanhtoan_trang_thai {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
